@@ -18,6 +18,7 @@ import {
 } from './config.js';
 import { resolveGroupFolderPath, resolveGroupIpcPath } from './group-folder.js';
 import { logger } from './logger.js';
+import { syncAgentRunnerSource } from './agent-runner-sync.js';
 import {
   CONTAINER_HOST_GATEWAY,
   CONTAINER_RUNTIME_BIN,
@@ -177,7 +178,8 @@ function buildVolumeMounts(
 
   // Copy agent-runner source into a per-group writable location so agents
   // can customize it (add tools, change behavior) without affecting other
-  // groups. Recompiled on container startup via entrypoint.sh.
+  // groups. Recompiled on container startup via entrypoint.sh. Re-synced on
+  // every run so project fixes reach existing groups (newer files win).
   const agentRunnerSrc = path.join(
     projectRoot,
     'container',
@@ -190,8 +192,12 @@ function buildVolumeMounts(
     group.folder,
     'agent-runner-src',
   );
-  if (!fs.existsSync(groupAgentRunnerDir) && fs.existsSync(agentRunnerSrc)) {
-    fs.cpSync(agentRunnerSrc, groupAgentRunnerDir, { recursive: true });
+  const refreshed = syncAgentRunnerSource(agentRunnerSrc, groupAgentRunnerDir);
+  if (refreshed.length > 0) {
+    logger.info(
+      { group: group.name, files: refreshed },
+      'Refreshed group agent-runner source from project',
+    );
   }
   mounts.push({
     hostPath: groupAgentRunnerDir,
