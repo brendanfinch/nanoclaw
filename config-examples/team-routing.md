@@ -1,7 +1,7 @@
 # Team routing for the daily briefing
 
 Copy this file into the briefing group's folder (`groups/<briefing-group>/team-routing.md`)
-and fill in real names. The `daily-briefing` skill reads it to decide who each
+and fill in real names. The briefing prompt reads it to decide who each
 item's "Send to" line should name. Use Slack handles (e.g. @jane) if you want
 the briefing to tag people directly; plain names work too.
 
