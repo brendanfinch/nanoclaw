@@ -469,6 +469,17 @@ async function runQuery(
       try {
         fs.mkdirSync('/workspace/group/logs', { recursive: true });
         fs.appendFileSync('/workspace/group/logs/mcp-status.log', `${new Date().toISOString()} ${servers}; ${mcpTools} mcp tools\n`);
+        // Snapshot of this run's lane health, read by the daily-briefing skill so a
+        // dead lane is reported in the briefing ("needs-auth" = login expired)
+        // instead of silently dropped.
+        const lanes = (init.mcp_servers || []).filter((s) => s.name !== 'nanoclaw');
+        fs.writeFileSync(
+          '/workspace/group/logs/lane-status.json',
+          JSON.stringify({ checkedAt: new Date().toISOString(), lanes }, null, 2) + '\n',
+        );
+        for (const s of lanes) {
+          if (s.status !== 'connected') log(`WARNING: MCP lane "${s.name}" is ${s.status}`);
+        }
       } catch { /* best effort */ }
     }
 
